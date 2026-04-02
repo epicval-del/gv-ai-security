@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GV AI Security Checklist</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #151820;
+    --surface2: #1c2030;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #e8eaf0;
+    --muted: #6b7080;
+    --purple: #7c6af7;
+    --teal: #1fd8b1;
+    --amber: #f5a623;
+    --red: #f05060;
+    --green: #22d473;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    padding: 32px 24px 60px;
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 32px;
+    gap: 24px;
+  }
+  .header-left h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    color: var(--text);
+    line-height: 1.1;
+  }
+  .header-left h1 span { color: var(--teal); }
+  .header-left p {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 6px;
+    max-width: 420px;
+    line-height: 1.6;
+  }
+  .gv-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--teal);
+    border: 1px solid rgba(31,216,177,0.3);
+    padding: 4px 10px;
+    border-radius: 4px;
+    letter-spacing: .08em;
+    white-space: nowrap;
+    margin-top: 4px;
+    display: inline-block;
+  }
+
+  /* Score panel */
+  .score-panel {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 16px;
+    padding: 20px 24px;
+    min-width: 220px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    position: relative;
+    overflow: hidden;
+  }
+  .score-panel::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--score-color, var(--red)), transparent);
+    transition: background 0.5s;
+  }
+  .score-ring {
+    position: relative;
+    width: 90px;
+    height: 90px;
+  }
+  .score-ring svg { transform: rotate(-90deg); }
+  .score-ring circle {
+    fill: none;
+    stroke-width: 6;
+    stroke-linecap: round;
+  }
+  .score-ring .track { stroke: rgba(255,255,255,0.06); }
+  .score-ring .fill {
+    stroke: var(--score-color, var(--red));
+    stroke-dasharray: 226;
+    stroke-dashoffset: 226;
+    transition: stroke-dashoffset 0.6s cubic-bezier(.4,0,.2,1), stroke 0.4s;
+  }
+  .score-number {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+  }
+  .score-number .num {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--score-color, var(--red));
+    transition: color 0.4s;
+    line-height: 1;
+  }
+  .score-number .pct { font-size: 10px; color: var(--muted); }
+  .score-zone {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--score-color, var(--red));
+    letter-spacing: .06em;
+    transition: color 0.4s;
+  }
+  .score-msg {
+    font-size: 11px;
+    color: var(--muted);
+    text-align: center;
+    line-height: 1.5;
+    max-width: 160px;
+  }
+
+  /* Zone legend */
+  .zones {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+  .zone-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .zone-pill .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .zone-pill .range { font-family: 'DM Mono', monospace; font-size: 10px; }
+
+  /* Category sections */
+  .category {
+    margin-bottom: 20px;
+  }
+  .cat-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .cat-icon {
+    width: 28px; height: 28px;
+    border-radius: 7px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px;
+    flex-shrink: 0;
+  }
+  .cat-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+    flex: 1;
+  }
+  .cat-progress {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+  }
+
+  /* Checklist items */
+  .check-item {
+    display: grid;
+    grid-template-columns: 22px 1fr auto;
+    gap: 12px;
+    align-items: start;
+    padding: 10px 12px;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: background 0.15s;
+    margin-bottom: 4px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    user-select: none;
+  }
+  .check-item:hover { background: var(--surface2); border-color: var(--border2); }
+  .check-item.checked { background: rgba(31,216,177,0.05); border-color: rgba(31,216,177,0.2); }
+
+  .checkbox {
+    width: 18px; height: 18px;
+    border: 1.5px solid var(--muted);
+    border-radius: 5px;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .check-item.checked .checkbox {
+    background: var(--teal);
+    border-color: var(--teal);
+  }
+  .checkmark {
+    opacity: 0;
+    transform: scale(0);
+    transition: all 0.2s cubic-bezier(.4,0,.2,1);
+    color: #0d0f14;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .check-item.checked .checkmark { opacity: 1; transform: scale(1); }
+
+  .item-content {}
+  .item-title {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--text);
+    line-height: 1.4;
+    margin-bottom: 3px;
+    transition: color 0.2s;
+  }
+  .check-item.checked .item-title { color: var(--muted); text-decoration: line-through; }
+  .item-desc {
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .item-weight {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    white-space: nowrap;
+    margin-top: 2px;
+  }
+  .weight-high { color: var(--red); }
+  .weight-med { color: var(--amber); }
+  .weight-low { color: var(--teal); }
+
+  /* Progress bar at top */
+  .progress-bar-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 18px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .progress-bar-track {
+    flex: 1;
+    height: 6px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    background: var(--score-color, var(--red));
+    transition: width 0.5s cubic-bezier(.4,0,.2,1), background 0.4s;
+    width: 0%;
+  }
+  .progress-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .progress-count {
+    font-size: 11px;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  /* Reset button */
+  .reset-btn {
+    background: none;
+    border: 1px solid var(--border2);
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    padding: 5px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    letter-spacing: .05em;
+    transition: all 0.2s;
+  }
+  .reset-btn:hover { color: var(--text); border-color: var(--border2); background: var(--surface2); }
+
+  /* Disclaimer */
+  .disclaimer {
+    margin-top: 28px;
+    padding: 12px 16px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+  .disclaimer strong { color: rgba(255,255,255,0.4); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <h1>GV AI <span>Security</span><br>Readiness Checker</h1>
+    <p>Check each control GV has implemented. The score reflects your theoretical protection level — 100% safe is impossible, but every action moves you meaningfully closer.</p>
+    <span class="gv-badge">GRAPEVINE · AI STRATEGY 2026</span>
+  </div>
+  <div class="score-panel" id="scorePanel">
+    <div class="score-ring">
+      <svg width="90" height="90" viewBox="0 0 90 90">
+        <circle class="track" cx="45" cy="45" r="36"/>
+        <circle class="fill" id="scoreArc" cx="45" cy="45" r="36"/>
+      </svg>
+      <div class="score-number">
+        <span class="num" id="scoreNum">0</span>
+        <span class="pct">/ 100</span>
+      </div>
+    </div>
+    <div class="score-zone" id="scoreZone">EXPOSED</div>
+    <div class="score-msg" id="scoreMsg">No controls in place. Immediate action required.</div>
+    <button class="reset-btn" onclick="resetAll()">RESET ALL</button>
+  </div>
+</div>
+
+<!-- Zone legend -->
+<div class="zones">
+  <div class="zone-pill"><div class="dot" style="background:#f05060"></div><span>0–30</span> <span class="range">EXPOSED</span></div>
+  <div class="zone-pill"><div class="dot" style="background:#f5a623"></div><span>31–55</span> <span class="range">AT RISK</span></div>
+  <div class="zone-pill"><div class="dot" style="background:#f5d020"></div><span>56–74</span> <span class="range">IMPROVING</span></div>
+  <div class="zone-pill"><div class="dot" style="background:#22d473"></div><span>75–89</span> <span class="range">PROTECTED</span></div>
+  <div class="zone-pill"><div class="dot" style="background:#1fd8b1"></div><span>90–100</span> <span class="range">STRONG</span></div>
+  <div class="zone-pill" style="margin-left:auto"><span style="color:rgba(255,255,255,0.3);font-size:10px">100% safe is impossible — aim for Strong</span></div>
+</div>
+
+<!-- Progress bar -->
+<div class="progress-bar-wrap">
+  <span class="progress-count" id="progressCount">0 of 16 controls implemented</span>
+  <div class="progress-bar-track">
+    <div class="progress-bar-fill" id="progressFill"></div>
+  </div>
+  <span class="progress-label" id="progressPct">0%</span>
+</div>
+
+<!-- CATEGORY 1: Policy & Governance -->
+<div class="category">
+  <div class="cat-header">
+    <div class="cat-icon" style="background:rgba(124,106,247,0.15);">📋</div>
+    <span class="cat-title">Policy & Governance</span>
+    <span class="cat-progress" id="cat-pg">0/4</span>
+  </div>
+
+  <div class="check-item" onclick="toggle(this)" data-weight="12" data-cat="pg">
+    <div class="checkbox"><span class="checkmark">✓</span></div>
+    <div class="item-content">
+      <div class="item-title">Written AI usage policy signed by all staff</div>
+      <div class="item-desc">Defines approved tools, what data may never be submitted, and consequences for breach. Without this, no other control works.</div>
+    </div>
+    <span class="item-weight weight-high">HIGH +12</span>
+  </div>
+
+  <div class="check-item" onclick="toggle(this)" data-weight="10" data-cat="pg">
+    <div class="checkbox"><span class="checkmark">✓</span></div>
+    <div class="item-content">
+      <div class="item-title">Approved AI tool list published and enforced</div>
+      <div class="item-desc">Only enterprise-licensed tools with signed DPAs are on the list. No consumer accounts (Claude Pro, ChatGPT personal) for work data.</div>
+    </div>
+    <span class="item-weight weight-high">HIGH +10</span>
+  </div>
+
+  <div class="check-item" onclick="toggle(this)" data-weight="8" data-cat="pg">
+    <div class="checkbox"><span class="checkmark">✓</span></div>
+    <div class="item-content">
+      <div class="item-title">Named AI owner / responsible person appointed</div>
+      <div class="item-desc">One person at GV is accountable for AI security, policy updates, and incident response. Without ownership, nothing gets done.</div>
+    </div>
+    <span class="item-weight weight-high">HIGH +8</span>
+  </div>
+
+  <div class="check-item" onclick="toggle(this)" data-weight="6" data-cat="pg">
+    <div class="checkbox"><span class="checkmark">✓</span></div>
+    <div class="item-content">
+      <div class="item-title">DPAs signed with all AI vendors</div>
+      <div class="item-desc">Anthropic, OpenAI, Google — any vendor processing SA personal data must have a signed data processing agreement before use.</div>
+    </div>
+    <span class="item-weight weight-med">MED +6</span>
+  </div>
+</div>
+
+<!-- CATEGORY 2: Prompt Injection Defence -->
+<div class="category">
+  <div class="cat-header">
+    <div class="cat-icon" style="background:rgba(240,80,96,0.15);">🛡️</div>
+    <span class="cat-title">Prompt Injection Defence</span>
+    <span class="cat-progress" id="cat-pi">0/4</span>
+  </div>
+
+  <div class="check-item" onclick="toggle(this)" data-weight="10" data-cat="pi">
+    <div class="checkbox"><span class="checkmark">✓</span></div>
+    <div class="item-content">
+      <div class="item-title">Hardened system prompts on every GV bot</div>
+      <div class="item-desc">Every bot has explicit instructions: what it can/cannot do, what data it must never reveal, and how to respond if someone tries to override its rules.</div>
+    </div>
+    <span class="item-weight weight-high">HIGH +10</span>
+  </div>
+
+  <div class="check-item" onclick="toggle(this)" data-weight="8" data-cat="pi">
+    <div class="checkbox"><span class="checkmark">✓</span></div>
+    <div class="item-content">
+      <div class="item-title">All uploaded documents treated as untrusted</div>
+      <div class="item-desc">External files, PDFs, emails fed into GV bots are pre-screened. Hidden text is stripped. Bots never automatically execute actions from document content alone.</div>
+    </div>
+    <span class="item-weight weight-high">HIGH +8</span>
+  </div>
+
+  <div class="check-item" onclick="toggle(this)" data-weight="7" data-cat="pi">
+    <div class="checkbox"><span class="checkmark">✓</span></div>
+    <div class="item-content">
+      <div class="item-title">Every bot tested for injection before launch</div>
+      <div class="item-desc">A GV team member attempts to extract the system prompt, override instructions, and access restricted data before any bot goes live. Results are documented.</div>
+    </div>
+    <span class="item-weight weight-high">HIGH +7</span>
+  </div>
+
+  <div class="check-item" onclick="toggle(this)" data-weight="6" data-cat="pi">
+    <div class="checkbox"><span class="checkmark">✓</span></div>
+    <div class="item-content">
+      <div class="item-title">Knowledge base content controlled and versioned</div>
+      <div class="item-desc">Only authorised staff can add or edit the AI knowledge base. All changes are version controlled and reviewed. A corrupted knowledge base affects every bot query.</div>
+    </div>
+    <span class="item-weight weight-med">MED +6</span>
+  </div>
+</div>
+
+<!-- CATEGORY 3: Data Protection -->
+<div class="category">
+  <div class="cat-header">
+    <div class="cat-icon" style="background:rgba(245,166,35,0.15);">🔒</div>
+    <span class="cat-title">Data Protection & POPIA</span>
+    <span class="cat-progress" id="cat-dp">0/4</span>
+  </div>
+
+  <div class="check-item" onclick="toggle(this)" data-weight="8" data-cat="dp">
+    <div class="checkbox"><span class="checkmark">✓</span></div>
+    <div class="item-content">
+      <div class="item-title">Client PII never submitted to AI without a DPA</div>
+      <div class="item-desc">Personal data of GV's clients' customers is never processed by an AI tool unless that vendor has a signed DPA. This is a POPIA legal requirement.</div>
+    </div>
+    <span class="item-weight weight-high">HIGH +8</span>
+  </div>
+
+  <div class="check-item" onclick="toggle(this)" data-weight="6" data-cat="dp">
+    <div class="checkbox"><span class="checkmark">✓</span></div>
+    <div class="item-content">
+      <div class="item-title">All AI interactions logged and auditable</div>
+      <div class="item-desc">Every significant AI interaction is logged with timestamp, user, and data accessed. Logs reviewed monthly. Required for POPIA breach response and accountability.</div>
+    </div>
+    <span class="item-weight weight-med">MED +6</span>
+  </div>
+
+  <div class="check-item" onclick="toggle(this)" data-weight="5" data-cat="dp">
+    <div class="checkbox"><span class="checkmark">✓</span></div>
+    <div class="item-content">
+      <div class="item-title">Model training opt-out enabled on all accounts</div>
+      <div class="item-desc">All GV staff using Claude Pro or similar consumer plans have toggled off model training in Settings → Privacy. Enterprise accounts are exempt by contract.</div>
+    </div>
+    <span class="item-weight weight-med">MED +5</span>
+  </div>
+
+  <div class="check-item" onclick="toggle(this)" data-weight="4" data-cat="dp">
+    <div class="checkbox"><span class="checkmark">✓</span></div>
+    <div class="item-content">
+      <div class="item-title">API keys stored securely — never in code or chat</div>
+      <div class="item-desc">All GV AI API keys are stored in a secrets manager. Keys are rotated quarterly. Usage alerts are set. Any exposed key is revoked immediately.</div>
+    </div>
+    <span class="item-weight weight-low">LOW +4</span>
+  </div>
+</div>
+
+<!-- CATEGORY 4: Operations & Culture -->
+<div class="category">
+  <div class="cat-header">
+    <div class="cat-icon" style="background:rgba(34,212,115,0.15);">👥</div>
+    <span class="cat-title">Operations & Culture</span>
+    <span class="cat-progress" id="cat-oc">0/4</span>
+  </div>
+
+  <div class="check-item" onclick="toggle(this)" data-weight="6" data-cat="oc">
+    <div class="checkbox"><span class="checkmark">✓</span></div>
+    <div class="item-content">
+      <div class="item-title">All AI-using staff have completed security training</div>
+      <div class="item-desc">Every GV employee using AI has done a practical 30-min session covering prompt injection, data rules, and what to report. Repeated annually. Not just a memo.</div>
+    </div>
+    <span class="item-weight weight-med">MED +6</span>
+  </div>
+
+  <div class="check-item" onclick="toggle(this)" data-weight="5" data-cat="oc">
+    <div class="checkbox"><span class="checkmark">✓</span></div>
+    <div class="item-content">
+      <div class="item-title">Least privilege applied to all AI bots and agents</div>
+      <div class="item-desc">Each bot only accesses the data it strictly needs. A support bot cannot see billing data. An agent cannot modify records it doesn't own. Permissions reviewed quarterly.</div>
+    </div>
+    <span class="item-weight weight-med">MED +5</span>
+  </div>
+
+  <div class="check-item" onclick="toggle(this)" data-weight="5" data-cat="oc">
+    <div class="checkbox"><span class="checkmark">✓</span></div>
+    <div class="item-content">
+      <div class="item-title">Human approval required for all high-risk AI actions</div>
+      <div class="item-desc">Any AI action that sends external communication, modifies records, or accesses sensitive data requires explicit human sign-off. No irreversible autonomous actions.</div>
+    </div>
+    <span class="item-weight weight-med">MED +5</span>
+  </div>
+
+  <div class="check-item" onclick="toggle(this)" data-weight="4" data-cat="oc">
+    <div class="checkbox"><span class="checkmark">✓</span></div>
+    <div class="item-content">
+      <div class="item-title">All AI-generated client content reviewed before sending</div>
+      <div class="item-desc">No AI output goes directly to a client without human review. AI is treated as a first draft. Hallucinations and injection-altered outputs are caught before they reach clients.</div>
+    </div>
+    <span class="item-weight weight-low">LOW +4</span>
+  </div>
+</div>
+
+<div class="disclaimer">
+  <strong>Note:</strong> This score is a theoretical readiness indicator based on the controls implemented, not a guarantee of security. Prompt injection has no complete fix — even well-defended enterprise AI systems can be compromised. The goal is to make an attack as difficult and limited in impact as possible. A score of 75+ represents a strong, defensible security posture for a business at GV's stage of AI adoption.
+</div>
+
+<script>
+  const checks = [];
+  let totalWeight = 0;
+
+  document.querySelectorAll('.check-item').forEach(item => {
+    totalWeight += parseInt(item.dataset.weight);
+  });
+
+  const zones = [
+    { min: 0,  max: 30, label: 'EXPOSED',   color: '#f05060', msg: 'No significant controls in place. Immediate action required before any AI deployment.' },
+    { min: 31, max: 55, label: 'AT RISK',    color: '#f5a623', msg: 'Basic awareness but major gaps remain. Client data and bots are vulnerable.' },
+    { min: 56, max: 74, label: 'IMPROVING',  color: '#f5d020', msg: 'Meaningful controls in place. Keep going — the remaining items carry significant risk.' },
+    { min: 75, max: 89, label: 'PROTECTED',  color: '#22d473', msg: 'Strong security posture. GV can deploy AI confidently with current controls.' },
+    { min: 90, max: 100,label: 'STRONG',     color: '#1fd8b1', msg: 'Excellent posture. Maintain and test regularly — the threat landscape evolves constantly.' },
+  ];
+
+  const catCounts = { pg: 0, pi: 0, dp: 0, oc: 0 };
+  const catTotals = { pg: 4, pi: 4, dp: 4, oc: 4 };
+
+  function toggle(el) {
+    el.classList.toggle('checked');
+    const cat = el.dataset.cat;
+    if (el.classList.contains('checked')) {
+      catCounts[cat]++;
+    } else {
+      catCounts[cat]--;
+    }
+    document.getElementById('cat-' + cat).textContent = catCounts[cat] + '/' + catTotals[cat];
+    updateScore();
+  }
+
+  function updateScore() {
+    let score = 0;
+    let checked = 0;
+    document.querySelectorAll('.check-item.checked').forEach(item => {
+      score += parseInt(item.dataset.weight);
+      checked++;
+    });
+
+    const total = document.querySelectorAll('.check-item').length;
+    const pct = Math.round((score / totalWeight) * 100);
+
+    // Zone
+    const zone = zones.find(z => pct >= z.min && pct <= z.max) || zones[0];
+
+    // Update ring
+    const circumference = 226;
+    const offset = circumference - (pct / 100) * circumference;
+    document.getElementById('scoreArc').style.strokeDashoffset = offset;
+    document.getElementById('scoreArc').style.stroke = zone.color;
+
+    // Update score panel
+    document.getElementById('scoreNum').textContent = pct;
+    document.getElementById('scoreNum').style.color = zone.color;
+    document.getElementById('scoreZone').textContent = zone.label;
+    document.getElementById('scoreZone').style.color = zone.color;
+    document.getElementById('scoreMsg').textContent = zone.msg;
+
+    // Update panel top border color
+    document.getElementById('scorePanel').style.setProperty('--score-color', zone.color);
+
+    // Update progress bar
+    document.getElementById('progressFill').style.width = (checked / total * 100) + '%';
+    document.getElementById('progressFill').style.background = zone.color;
+    document.getElementById('progressCount').textContent = checked + ' of ' + total + ' controls implemented';
+    document.getElementById('progressPct').textContent = pct + '% safety score';
+  }
+
+  function resetAll() {
+    document.querySelectorAll('.check-item.checked').forEach(el => el.classList.remove('checked'));
+    Object.keys(catCounts).forEach(k => catCounts[k] = 0);
+    Object.keys(catTotals).forEach(k => {
+      document.getElementById('cat-' + k).textContent = '0/' + catTotals[k];
+    });
+    updateScore();
+  }
+
+  updateScore();
+</script>
+</body>
+</html>
